@@ -325,7 +325,7 @@ data.forEach(camp => {
   item.appendChild(edit);
   list.appendChild(item);
 });
- 
+ }
 
 async function addCamp(){
 
@@ -337,6 +337,23 @@ async function addCamp(){
   message.textContent = "يرجى إدخال اسم المخيم والموقع.";
   return;
  }
+
+ const {error} = await db
+  .from("camps")
+  .insert([{name,location}]);
+
+ if(error){
+  message.textContent = "تعذر الحفظ: " + error.message;
+  return;
+ }
+
+ message.textContent = "تمت إضافة المخيم بنجاح.";
+
+ document.getElementById("campName").value = "";
+ document.getElementById("campLocation").value = "";
+
+ await loadCamps();
+}
 
 async function editCamp(camp){
 
@@ -368,23 +385,6 @@ async function editCamp(camp){
  await loadCamps();
 }
 
- const {error} = await db
-  .from("camps")
-  .insert([{name,location}]);
-
- if(error){
-  message.textContent = "تعذر الحفظ: " + error.message;
-  return;
- }
-
- message.textContent = "تمت إضافة المخيم بنجاح.";
-
- document.getElementById("campName").value = "";
- document.getElementById("campLocation").value = "";
-
- await loadCamps();
-}
-
 
 function home(){
  document.getElementById("sectionTitle").textContent =
@@ -392,7 +392,12 @@ function home(){
  document.getElementById("sectionText").textContent =
   "مرحباً بك في منصة الإغاثة الذكية.";
 }
-
+function home(){
+ document.getElementById("sectionTitle").textContent =
+  "نظرة عامة على النظام";
+ document.getElementById("sectionText").textContent =
+  "مرحباً بك في منصة الإغاثة الذكية.";
+}
 async function logout(){
  const {error} = await db.auth.signOut();
  if(error){
