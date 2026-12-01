@@ -240,11 +240,110 @@ async function loadCounts(){
  }
 }
 
-function section(name){
- document.getElementById("sectionTitle").textContent = name;
- document.getElementById("sectionText").textContent =
-  "هذا القسم قيد التجهيز.";
+
+async function section(name){
+
+ const title = document.getElementById("sectionTitle");
+ const content = document.getElementById("sectionText");
+
+ title.textContent = name;
+
+ if(name === "إدارة المخيمات"){
+  content.innerHTML = `
+   <div style="margin:20px 0">
+    <h3>إضافة مخيم جديد</h3>
+
+    <label>اسم المخيم</label>
+    <input id="campName" type="text"
+     placeholder="أدخل اسم المخيم"
+     style="display:block;width:100%;padding:12px;margin:10px 0">
+
+    <label>الموقع</label>
+    <input id="campLocation" type="text"
+     placeholder="المحافظة والمنطقة"
+     style="display:block;width:100%;padding:12px;margin:10px 0">
+
+    <button onclick="addCamp()"
+     style="background:#16857e;color:white;border:0;padding:12px 25px;border-radius:8px;cursor:pointer">
+     حفظ المخيم
+    </button>
+
+    <p id="campMessage"></p>
+
+    <hr>
+    <h3>المخيمات المسجلة</h3>
+    <div id="campList">جاري تحميل المخيمات...</div>
+   </div>
+  `;
+
+  await loadCamps();
+  return;
+ }
+
+ content.textContent = "هذا القسم قيد التجهيز.";
 }
+
+async function loadCamps(){
+
+ const list = document.getElementById("campList");
+
+ const {data,error} = await db
+  .from("camps")
+  .select("camp_code,name,location")
+  .order("camp_code");
+
+ if(error){
+  list.textContent = "تعذر تحميل المخيمات: " + error.message;
+  return;
+ }
+
+ list.innerHTML = "";
+
+ if(!data || data.length === 0){
+  list.textContent = "لا توجد مخيمات مسجلة حتى الآن.";
+  return;
+ }
+
+ data.forEach(camp => {
+  const item = document.createElement("div");
+  item.style.cssText =
+   "padding:12px;border-bottom:1px solid #ddd";
+
+  item.textContent =
+   camp.camp_code + " — " + camp.name + " — " + camp.location;
+
+  list.appendChild(item);
+ });
+}
+
+async function addCamp(){
+
+ const name = document.getElementById("campName").value.trim();
+ const location = document.getElementById("campLocation").value.trim();
+ const message = document.getElementById("campMessage");
+
+ if(!name || !location){
+  message.textContent = "يرجى إدخال اسم المخيم والموقع.";
+  return;
+ }
+
+ const {error} = await db
+  .from("camps")
+  .insert([{name,location}]);
+
+ if(error){
+  message.textContent = "تعذر الحفظ: " + error.message;
+  return;
+ }
+
+ message.textContent = "تمت إضافة المخيم بنجاح.";
+
+ document.getElementById("campName").value = "";
+ document.getElementById("campLocation").value = "";
+
+ await loadCamps();
+}
+
 
 function home(){
  document.getElementById("sectionTitle").textContent =
