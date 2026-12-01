@@ -304,17 +304,28 @@ async function loadCamps(){
   return;
  }
 
- data.forEach(camp => {
+
+data.forEach(camp => {
   const item = document.createElement("div");
   item.style.cssText =
-   "padding:12px;border-bottom:1px solid #ddd";
+   "padding:12px;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap";
 
-  item.textContent =
+  const details = document.createElement("span");
+  details.textContent =
    camp.camp_code + " — " + camp.name + " — " + camp.location;
 
+  const edit = document.createElement("button");
+  edit.textContent = "تعديل";
+  edit.style.cssText =
+   "background:#16857e;color:white;border:0;padding:8px 16px;border-radius:6px;cursor:pointer";
+
+  edit.onclick = () => editCamp(camp);
+
+  item.appendChild(details);
+  item.appendChild(edit);
   list.appendChild(item);
- });
-}
+});
+ 
 
 async function addCamp(){
 
@@ -326,6 +337,36 @@ async function addCamp(){
   message.textContent = "يرجى إدخال اسم المخيم والموقع.";
   return;
  }
+
+async function editCamp(camp){
+
+ const newName = prompt("اسم المخيم:", camp.name);
+ if(newName === null) return;
+
+ const newLocation = prompt("موقع المخيم:", camp.location);
+ if(newLocation === null) return;
+
+ if(!newName.trim() || !newLocation.trim()){
+  alert("يرجى إدخال الاسم والموقع.");
+  return;
+ }
+
+ const {error} = await db
+  .from("camps")
+  .update({
+   name: newName.trim(),
+   location: newLocation.trim()
+  })
+  .eq("camp_code", camp.camp_code);
+
+ if(error){
+  alert("تعذر تعديل المخيم: " + error.message);
+  return;
+ }
+
+ alert("تم تعديل بيانات المخيم بنجاح.");
+ await loadCamps();
+}
 
  const {error} = await db
   .from("camps")
