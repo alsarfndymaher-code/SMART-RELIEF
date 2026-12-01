@@ -482,34 +482,36 @@ async function addBeneficiary(){
    return;
  }
 
-const { data: userData, error: userError } = await db.auth.getUser();
+ const { data: userData, error: userError } = await db.auth.getUser();
 
-if(userError || !userData.user){
- alert("يرجى تسجيل الدخول");
- return;
-}
+ if(userError || !userData.user){
+   alert("يرجى تسجيل الدخول");
+   return;
+ }
 
-const { data: profile, error: profileError } = await db
+ const { data: profile, error: profileError } = await db
  .from("profiles")
  .select("organization_id")
  .eq("id", userData.user.id)
  .single();
 
-if(profileError || !profile?.organization_id){
- alert("تعذر تحديد المؤسسة التابعة لحسابك");
- return;
-}
+ if(profileError || !profile?.organization_id){
+   alert("تعذر تحديد المؤسسة التابعة لحسابك");
+   return;
+ }
+
  const { data: campData, error: campError } = await db
  .from("camps")
  .select("id")
- .eq("camp_code",camp)
+ .eq("camp_code", camp)
  .single();
 
  if(campError){
    alert("تعذر العثور على المخيم: " + campError.message);
    return;
  }
-const { error } = await db
+
+ const { error } = await db
  .from("beneficiaries")
  .insert({
    organization_id: profile.organization_id,
@@ -518,8 +520,18 @@ const { error } = await db
    camp_id: campData.id
  });
 
- });
+ if(error){
+   alert("خطأ في الإضافة: " + error.message);
+   return;
+ }
 
+ alert("تمت إضافة المستفيد بنجاح");
+
+ document.getElementById("beneficiaryName").value = "";
+ document.getElementById("familySize").value = "";
+
+ await loadBeneficiaries();
+}
  if(error){
    alert("خطأ في الإضافة: " + error.message);
    return;
