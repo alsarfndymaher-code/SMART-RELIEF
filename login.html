@@ -239,7 +239,10 @@ form.addEventListener('submit', async function(event) {
             notify('الحساب غير معتمد أو تعذر التحقق منه.');
             return;
         }
-
+if (profile.role === "admin") {
+    window.location.replace("dashboard.html");
+    return;
+}
         const roles = {
             admin: 'المدير الرئيسي',
             manager: 'مدير المؤسسة',
