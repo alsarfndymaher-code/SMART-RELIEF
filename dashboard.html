@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMART RELIEF | لوحة التحكم</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Cairo,sans-serif;
+ background:#f1f5f9;
+ color:#243746;
+}
+.sidebar{
+ width:260px;
+ background:#123c46;
+ color:white;
+ position:fixed;
+ right:0;
+ top:0;
+ bottom:0;
+ padding:22px;
+ overflow:auto;
+}
+.logo{
+ text-align:center;
+ margin-bottom:30px;
+}
+.logo img{width:100px}
+.logo h3{margin:8px 0}
+.menu button{
+ display:block;
+ width:100%;
+ padding:13px;
+ margin:6px 0;
+ border:0;
+ border-radius:8px;
+ background:transparent;
+ color:white;
+ text-align:right;
+ font-family:inherit;
+ cursor:pointer;
+}
+.menu button:hover,.menu .active{
+ background:#16857e;
+}
+.main{
+ margin-right:260px;
+ padding:30px;
+}
+.header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ background:white;
+ padding:20px;
+ border-radius:14px;
+}
+.cards{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:18px;
+ margin:25px 0;
+}
+.card{
+ background:white;
+ padding:24px;
+ border-radius:14px;
+ border-top:4px solid #16857e;
+ box-shadow:0 4px 15px #00000008;
+}
+.card h2{
+ color:#16857e;
+ font-size:32px;
+ margin:8px 0;
+}
+.panel{
+ background:white;
+ padding:25px;
+ border-radius:14px;
+}
+.badge{
+ background:#e0f2ef;
+ color:#16857e;
+ padding:8px 15px;
+ border-radius:20px;
+}
+footer{
+ text-align:center;
+ color:#64748b;
+ margin-top:35px;
+ font-size:13px;
+}
+@media(max-width:900px){
+ .cards{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:650px){
+ .sidebar{position:relative;width:100%}
+ .main{margin:0;padding:15px}
+ .header{flex-wrap:wrap}
+}
+</style>
+</head>
+
+<body>
+
+<p id="status" style="text-align:center;padding:30px">
+جاري التحقق من الحساب...
+</p>
+
+<div id="app" hidden>
+
+<aside class="sidebar">
+<div class="logo">
+<img src="logo.webp" alt="SMART RELIEF">
+<h3>SMART RELIEF</h3>
+<small>منصة الإغاثة الذكية</small>
+</div>
+
+<nav class="menu">
+<button class="active" onclick="home()">▦ لوحة التحكم</button>
+<button onclick="section('إدارة المخيمات')">⛺ إدارة المخيمات</button>
+<button onclick="section('إدارة المستفيدين')">♟ إدارة المستفيدين</button>
+<button onclick="section('إدارة المؤسسات')">▣ إدارة المؤسسات</button>
+<button onclick="section('توزيع المساعدات')">▤ توزيع المساعدات</button>
+<button onclick="section('البحث عن مستفيد')">⌕ البحث عن مستفيد</button>
+<button onclick="section('التقارير والإحصائيات')">▥ التقارير والإحصائيات</button>
+<button onclick="section('إدارة الصلاحيات')">⚙ إدارة الصلاحيات</button>
+<button onclick="section('الإعدادات')">⚙ الإعدادات</button>
+<button onclick="logout()">↪ تسجيل الخروج</button>
+</nav>
+</aside>
+
+<main class="main">
+<header class="header">
+<div>
+<h2>لوحة التحكم الرئيسية</h2>
+<p id="welcome">مرحباً بك</p>
+</div>
+<span class="badge">المدير الرئيسي</span>
+</header>
+
+<div class="cards">
+<div class="card">
+إجمالي المخيمات
+<h2 id="camps">—</h2>
+</div>
+<div class="card">
+إجمالي المستفيدين
+<h2 id="beneficiaries">—</h2>
+</div>
+<div class="card">
+إجمالي المؤسسات
+<h2 id="organizations">—</h2>
+</div>
+<div class="card">
+عمليات التوزيع
+<h2 id="distributions">—</h2>
+</div>
+</div>
+
+<div class="panel">
+<h2 id="sectionTitle">نظرة عامة على النظام</h2>
+<p id="sectionText">
+مرحباً بك في منصة الإغاثة الذكية لإدارة وتنسيق المساعدات الإنسانية في قطاع غزة.
+</p>
+</div>
+
+<footer>
+SMART RELIEF © 2026
+<br>
+نحو إغاثة أكثر عدالة وتنظيماً
+</footer>
+</main>
+</div>
+
+<script>
+const SUPABASE_URL = "https://jflzlrsfodcprbsiybcd.supabase.co";
+const SUPABASE_KEY = "sb_publishable_m2h-Dzs0hQV7Mp_z2_0-GA_QS1sKG5s";
+let db;
+
+async function init(){
+ const status = document.getElementById("status");
+
+ try{
+  db = window.supabase.createClient(
+   SUPABASE_URL,
+   SUPABASE_KEY
+  );
+
+  const {data,error} = await db.auth.getUser();
+
+  if(error || !data.user){
+   location.replace("login.html");
+   return;
+  }
+
+  const admin = await db.rpc("is_admin");
+
+  if(admin.error || admin.data !== true){
+   status.textContent = "غير مصرح لك بدخول لوحة الإدارة.";
+   return;
+  }
+
+  document.getElementById("welcome").textContent =
+   "مرحباً بك، " + data.user.email;
+
+  status.hidden = true;
+  document.getElementById("app").hidden = false;
+
+  await loadCounts();
+
+ }catch(error){
+  status.textContent =
+   "تعذر الاتصال. تحقق من إعدادات Supabase.";
+ }
+}
+
+async function loadCounts(){
+ const tables = [
+  "camps",
+  "beneficiaries",
+  "organizations",
+  "distributions"
+ ];
+
+ for(const table of tables){
+  const {count,error} = await db
+   .from(table)
+   .select("*",{count:"exact",head:true});
+
+  document.getElementById(table).textContent =
+   error ? "—" : (count ?? "—");
+ }
+}
+
+function section(name){
+ document.getElementById("sectionTitle").textContent = name;
+ document.getElementById("sectionText").textContent =
+  "هذا القسم قيد التجهيز.";
+}
+
+function home(){
+ document.getElementById("sectionTitle").textContent =
+  "نظرة عامة على النظام";
+ document.getElementById("sectionText").textContent =
+  "مرحباً بك في منصة الإغاثة الذكية.";
+}
+
+async function logout(){
+ const {error} = await db.auth.signOut();
+ if(error){
+  alert("تعذر تسجيل الخروج");
+  return;
+ }
+ location.replace("login.html");
+}
+
+init();
+</script>
+
+</body>
+</html>
