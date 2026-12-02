@@ -419,55 +419,78 @@ async function editCamp(camp){
  alert("تم تعديل بيانات المخيم بنجاح.");
  await loadCamps();
 }
+
 async function loadBeneficiaryCamps(){
 
  const select = document.getElementById("beneficiaryCamp");
 
  const { data, error } = await db
- .from("camps")
- .select("camp_code,name")
- .order("name");
+  .from("camps")
+  .select("camp_code,name")
+  .order("name");
 
  if(error){
-   select.innerHTML = '<option value="">تعذر تحميل المخيمات</option>';
-   alert(error.message);
-   return;
+  select.innerHTML = '<option value="">تعذر تحميل المخيمات</option>';
+  alert(error.message);
+  return;
  }
 
  select.innerHTML = '<option value="">اختر المخيم</option>';
 
  data.forEach(camp => {
-   const option = document.createElement("option");
-   option.value = camp.camp_code;
-   option.textContent = camp.name + " - " + camp.camp_code;
-   select.appendChild(option);
+  const option = document.createElement("option");
+  option.value = camp.camp_code;
+  option.textContent = camp.name + " - " + camp.camp_code;
+  select.appendChild(option);
  });
 }
-async function loadBeneficiaries(){
 
- const { data, error } = await db
- .from("beneficiaries")
- .select("id,full_name,family_size,created_at")
- .order("created_at",{ascending:false});
+async function loadBeneficiaries(){
 
  const list = document.getElementById("beneficiaryList");
 
+ const { data: userData } = await db.auth.getUser();
+
+ if(!userData.user){
+  list.textContent = "يرجى تسجيل الدخول";
+  return;
+ }
+
+ const { data: profile, error: profileError } = await db
+  .from("profiles")
+  .select("organization_id")
+  .eq("id", userData.user.id)
+  .single();
+
+ if(profileError || !profile?.organization_id){
+  list.textContent = "تعذر تحديد المؤسسة";
+  return;
+ }
+
+ const { data, error } = await db
+  .from("beneficiaries")
+  .select("id,full_name,family_size,created_at")
+  .eq("organization_id", profile.organization_id)
+  .order("created_at",{ascending:false});
+
  if(error){
-   list.innerHTML = "خطأ في تحميل المستفيدين: " + error.message;
-   return;
+  list.textContent = "خطأ في التحميل: " + error.message;
+  return;
  }
 
  list.innerHTML = "";
 
+ if(!data || data.length === 0){
+  list.textContent = "لا يوجد مستفيدون مسجلون حتى الآن.";
+  return;
+ }
+
  data.forEach(person => {
-   const item = document.createElement("div");
-   item.style.padding = "10px";
-   item.style.borderBottom = "1px solid #ddd";
-   item.innerHTML = `
-     <b>${person.full_name}</b><br>
-     عدد أفراد الأسرة: ${person.family_size}
-   `;
-   list.appendChild(item);
+  const item = document.createElement("div");
+  item.style.padding = "10px";
+  item.style.borderBottom = "1px solid #ddd";
+  item.textContent = person.full_name + " — عدد أفراد الأسرة: " + person.family_size;
+  list.appendChild(item);
  });
 }
 
@@ -478,51 +501,51 @@ async function addBeneficiary(){
  const camp = document.getElementById("beneficiaryCamp").value;
 
  if(!name || !family || !camp){
-   alert("عبّي جميع البيانات");
-   return;
+  alert("عبّي جميع البيانات");
+  return;
  }
 
  const { data: userData, error: userError } = await db.auth.getUser();
 
  if(userError || !userData.user){
-   alert("يرجى تسجيل الدخول");
-   return;
+  alert("يرجى تسجيل الدخول");
+  return;
  }
 
  const { data: profile, error: profileError } = await db
- .from("profiles")
- .select("organization_id")
- .eq("id", userData.user.id)
- .single();
+  .from("profiles")
+  .select("organization_id")
+  .eq("id", userData.user.id)
+  .single();
 
  if(profileError || !profile?.organization_id){
-   alert("تعذر تحديد المؤسسة التابعة لحسابك");
-   return;
+  alert("تعذر تحديد المؤسسة التابعة لحسابك");
+  return;
  }
 
  const { data: campData, error: campError } = await db
- .from("camps")
- .select("id")
- .eq("camp_code", camp)
- .single();
+  .from("camps")
+  .select("id")
+  .eq("camp_code",camp)
+  .single();
 
  if(campError){
-   alert("تعذر العثور على المخيم: " + campError.message);
-   return;
+  alert("تعذر العثور على المخيم: " + campError.message);
+  return;
  }
 
  const { error } = await db
- .from("beneficiaries")
- .insert({
+  .from("beneficiaries")
+  .insert({
    organization_id: profile.organization_id,
    full_name: name,
    family_size: family,
    camp_id: campData.id
- });
+  });
 
  if(error){
-   alert("خطأ في الإضافة: " + error.message);
-   return;
+  alert("خطأ في الإضافة: " + error.message);
+  return;
  }
 
  alert("تمت إضافة المستفيد بنجاح");
@@ -532,28 +555,14 @@ async function addBeneficiary(){
 
  await loadBeneficiaries();
 }
- if(error){
-   alert("خطأ في الإضافة: " + error.message);
-   return;
- }
 
- alert("تمت إضافة المستفيد بنجاح");
- document.getElementById("beneficiaryName").value = "";
- document.getElementById("familySize").value = "";
- loadBeneficiaries();
-}
 function home(){
  document.getElementById("sectionTitle").textContent =
   "نظرة عامة على النظام";
  document.getElementById("sectionText").textContent =
   "مرحباً بك في منصة الإغاثة الذكية.";
 }
-function home(){
- document.getElementById("sectionTitle").textContent =
-  "نظرة عامة على النظام";
- document.getElementById("sectionText").textContent =
-  "مرحباً بك في منصة الإغاثة الذكية.";
-}
+
 async function logout(){
  const {error} = await db.auth.signOut();
  if(error){
