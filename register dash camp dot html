@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMART RELIEF | تسجيل مندوب مخيم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Cairo;background:#f3f6f9;margin:0;padding:25px}
+.container{max-width:520px;margin:30px auto;background:white;padding:25px;border-radius:15px;box-shadow:0 4px 20px #0001}
+h2{text-align:center;color:#16745a}
+input,select,button{width:100%;box-sizing:border-box;padding:13px;margin:9px 0;border:1px solid #ddd;border-radius:8px;font-family:Cairo;font-size:15px}
+button{background:#16745a;color:white;border:0;font-weight:bold;cursor:pointer}
+#message{text-align:center;margin-top:15px}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>تسجيل مندوب مخيم</h2>
+<p>قدّم طلب تسجيلك، وسيتم مراجعته من إدارة SMART RELIEF.</p>
+
+<form id="registerForm">
+<input id="full_name" placeholder="الاسم الكامل" required>
+<input id="phone" type="tel" placeholder="رقم الهاتف" required>
+<input id="camp_name" placeholder="اسم المخيم" required>
+<input id="governorate" placeholder="المحافظة" required>
+<input id="camp_location" placeholder="موقع المخيم">
+<button type="submit">إرسال طلب التسجيل</button>
+</form>
+
+<div id="message"></div>
+</div>
+
+<script>
+const db = window.supabase.createClient(
+'https://jflzlrsfodcprbsiybcd.supabase.co',
+'sb_publishable_m2h-Dzs0hQV7Mp_z2_0-GA_QS1sKG5s'
+);
+
+document.getElementById('registerForm').addEventListener('submit',async function(e){
+e.preventDefault();
+
+const message=document.getElementById('message');
+message.textContent='جاري إرسال الطلب...';
+
+const {error}=await db
+.from('camp_registration_requests')
+.insert({
+full_name:document.getElementById('full_name').value.trim(),
+phone:document.getElementById('phone').value.trim(),
+camp_name:document.getElementById('camp_name').value.trim(),
+governorate:document.getElementById('governorate').value.trim(),
+camp_location:document.getElementById('camp_location').value.trim() || null
+});
+
+if(error){
+message.textContent='تعذر إرسال الطلب: '+error.message;
+message.style.color='red';
+}else{
+message.textContent='تم إرسال طلبك بنجاح، انتظر موافقة الإدارة.';
+message.style.color='green';
+document.getElementById('registerForm').reset();
+}
+});
+</script>
+</body>
+</html>
