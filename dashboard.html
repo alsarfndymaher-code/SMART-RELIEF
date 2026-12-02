@@ -189,8 +189,7 @@ SMART RELIEF © 2026
 
 const SUPABASE_URL = "https://jflzlrsfodcprbsiybcd.supabase.co";
 const SUPABASE_KEY = "sb_publishable_m2h-Dzs0hQV7Mp_z2_0-GA_QS1sKG5s";
-let db;
-
+let db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 async function init(){
  const status = document.getElementById("status");
 
